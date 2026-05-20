@@ -6,8 +6,15 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import NotFound from "@/pages/not-found";
 import HomePage from "@/pages/home";
 import EditorPage from "@/pages/editor";
+import CheckoutSuccessPage from "@/pages/checkout-success";
 import { UpgradeModal } from "@/components/upgrade-modal";
-import { PlanContext, readPlanFromStorage, writePlanToStorage, PRO_PROMO_CODES } from "@/lib/plan";
+import {
+  PlanContext,
+  readPlanFromStorage,
+  writePlanToStorage,
+  PRO_PROMO_CODES,
+  fetchServerPlanStatus,
+} from "@/lib/plan";
 
 const queryClient = new QueryClient();
 
@@ -16,6 +23,7 @@ function Router() {
     <Switch>
       <Route path="/" component={HomePage} />
       <Route path="/editor" component={EditorPage} />
+      <Route path="/checkout/success" component={CheckoutSuccessPage} />
       <Route component={NotFound} />
     </Switch>
   );
@@ -25,6 +33,16 @@ function App() {
   const [isPro, setIsPro] = React.useState(() => readPlanFromStorage());
   const [upgradeOpen, setUpgradeOpen] = React.useState(false);
   const [upgradeFeature, setUpgradeFeature] = React.useState<string | undefined>();
+
+  React.useEffect(() => {
+    if (isPro) return;
+    fetchServerPlanStatus().then((serverIsPro) => {
+      if (serverIsPro) {
+        setIsPro(true);
+        writePlanToStorage(true);
+      }
+    });
+  }, []);
 
   function showUpgrade(feature?: string) {
     setUpgradeFeature(feature);
@@ -41,8 +59,13 @@ function App() {
     return false;
   }
 
+  function setPro(value: boolean) {
+    setIsPro(value);
+    writePlanToStorage(value);
+  }
+
   const planValue = React.useMemo(
-    () => ({ isPro, showUpgrade, activatePro }),
+    () => ({ isPro, showUpgrade, activatePro, setPro }),
     [isPro],
   );
 

@@ -1,9 +1,9 @@
 import * as React from "react";
-import { Check, Crown, Lock, Sparkles, X, Zap } from "lucide-react";
+import { Check, Crown, ExternalLink, Loader2, Lock, Sparkles, X, Zap } from "lucide-react";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { usePlan } from "@/lib/plan";
+import { usePlan, getOrCreateSessionId } from "@/lib/plan";
 
 const PRO_FEATURES = [
   { icon: "🎨", label: "8 premium themes", sub: "Midnight, Rose, Forest, Sunset, Arctic, Neon + more" },
@@ -23,6 +23,13 @@ const FREE_FEATURES = [
   "Export PNG zip",
 ];
 
+type Price = {
+  id: string;
+  unit_amount: number;
+  currency: string;
+  recurring: { interval: string } | null;
+};
+
 type Props = {
   open: boolean;
   onClose: () => void;
@@ -35,6 +42,49 @@ export function UpgradeModal({ open, onClose, feature }: Props) {
   const [error, setError] = React.useState("");
   const [success, setSuccess] = React.useState(false);
   const [codeMode, setCodeMode] = React.useState(false);
+  const [prices, setPrices] = React.useState<Price[]>([]);
+  const [loadingCheckout, setLoadingCheckout] = React.useState(false);
+  const [checkoutError, setCheckoutError] = React.useState("");
+
+  React.useEffect(() => {
+    if (!open) return;
+    fetch("/api/prices")
+      .then((r) => r.json())
+      .then((data: { ok?: boolean; prices?: Price[] }) => {
+        if (data.ok && data.prices) setPrices(data.prices);
+      })
+      .catch(() => {});
+  }, [open]);
+
+  const monthlyPrice = prices.find(
+    (p) => p.recurring?.interval === "month"
+  );
+  const yearlyPrice = prices.find(
+    (p) => p.recurring?.interval === "year"
+  );
+
+  async function handleCheckout(priceId: string) {
+    setLoadingCheckout(true);
+    setCheckoutError("");
+    try {
+      const sessionId = getOrCreateSessionId();
+      const resp = await fetch("/api/checkout", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ sessionId, priceId }),
+      });
+      const data = await resp.json() as { ok?: boolean; url?: string; error?: string };
+      if (data.ok && data.url) {
+        window.location.href = data.url;
+      } else {
+        setCheckoutError(data.error ?? "Could not start checkout. Please try again.");
+        setLoadingCheckout(false);
+      }
+    } catch {
+      setCheckoutError("Network error. Please try again.");
+      setLoadingCheckout(false);
+    }
+  }
 
   function handleActivate() {
     const ok = activatePro(code);
@@ -52,6 +102,8 @@ export function UpgradeModal({ open, onClose, feature }: Props) {
     setError("");
     setSuccess(false);
     setCodeMode(false);
+    setCheckoutError("");
+    setLoadingCheckout(false);
     onClose();
   }
 
@@ -89,16 +141,27 @@ export function UpgradeModal({ open, onClose, feature }: Props) {
         <div className="p-6 space-y-5">
           {/* Pricing */}
           <div className="flex items-end gap-1">
-            <span className="text-4xl font-extrabold tracking-tight">$12</span>
-            <span className="mb-1 text-sm text-muted-foreground">/ month</span>
-            <span className="mb-1 ml-2 rounded-full bg-violet-100 px-2 py-0.5 text-xs font-bold text-violet-700 dark:bg-violet-900/40 dark:text-violet-300">
-              or $99/year — save 31%
+            <span className="text-4xl font-extrabold tracking-tight">
+              {monthlyPrice ? `$${(monthlyPrice.unit_amount / 100).toFixed(0)}` : "$12"}
             </span>
+            <span className="mb-1 text-sm text-muted-foreground">/ month</span>
+            {yearlyPrice && (
+              <span className="mb-1 ml-2 rounded-full bg-violet-100 px-2 py-0.5 text-xs font-bold text-violet-700 dark:bg-violet-900/40 dark:text-violet-300">
+                or ${(yearlyPrice.unit_amount / 100).toFixed(0)}/year — save{" "}
+                {monthlyPrice
+                  ? Math.round((1 - yearlyPrice.unit_amount / (monthlyPrice.unit_amount * 12)) * 100)
+                  : 31}%
+              </span>
+            )}
+            {!yearlyPrice && (
+              <span className="mb-1 ml-2 rounded-full bg-violet-100 px-2 py-0.5 text-xs font-bold text-violet-700 dark:bg-violet-900/40 dark:text-violet-300">
+                or $99/year — save 31%
+              </span>
+            )}
           </div>
 
           {/* Comparison */}
           <div className="grid grid-cols-2 gap-3">
-            {/* Free */}
             <div className="rounded-xl border border-border/60 bg-muted/20 p-3">
               <p className="mb-2 text-[11px] font-bold uppercase tracking-widest text-muted-foreground">Free</p>
               <ul className="space-y-1.5">
@@ -110,8 +173,6 @@ export function UpgradeModal({ open, onClose, feature }: Props) {
                 ))}
               </ul>
             </div>
-
-            {/* Pro */}
             <div className="rounded-xl border-2 border-violet-500/60 bg-violet-50/50 p-3 dark:bg-violet-950/20">
               <p className="mb-2 text-[11px] font-bold uppercase tracking-widest text-violet-600 dark:text-violet-400">Pro — everything +</p>
               <ul className="space-y-1.5">
@@ -157,13 +218,44 @@ export function UpgradeModal({ open, onClose, feature }: Props) {
             </div>
           ) : (
             <div className="space-y-2">
+              {checkoutError && (
+                <p className="text-xs text-destructive text-center">{checkoutError}</p>
+              )}
               <Button
                 className="w-full gap-2 bg-violet-600 hover:bg-violet-500 text-white font-bold h-10"
-                onClick={() => window.open("https://buy.stripe.com/screencraft-pro", "_blank")}
+                disabled={loadingCheckout}
+                onClick={() => {
+                  const priceId = monthlyPrice?.id;
+                  if (priceId) {
+                    handleCheckout(priceId);
+                  } else {
+                    setCheckoutError("Payment not yet configured. Try a promo code below.");
+                  }
+                }}
               >
-                <Zap className="h-4 w-4" />
-                Upgrade Now — $12 / month
+                {loadingCheckout ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <Zap className="h-4 w-4" />
+                )}
+                {loadingCheckout
+                  ? "Redirecting…"
+                  : `Upgrade Now — $${monthlyPrice ? (monthlyPrice.unit_amount / 100).toFixed(0) : "12"} / month`}
               </Button>
+              {yearlyPrice && (
+                <Button
+                  variant="outline"
+                  className="w-full gap-2 h-9 text-sm"
+                  disabled={loadingCheckout}
+                  onClick={() => handleCheckout(yearlyPrice.id)}
+                >
+                  <ExternalLink className="h-3.5 w-3.5" />
+                  Annual plan — ${(yearlyPrice.unit_amount / 100).toFixed(0)}/year (save{" "}
+                  {monthlyPrice
+                    ? Math.round((1 - yearlyPrice.unit_amount / (monthlyPrice.unit_amount * 12)) * 100)
+                    : 31}%)
+                </Button>
+              )}
               <button
                 type="button"
                 onClick={() => setCodeMode(true)}
