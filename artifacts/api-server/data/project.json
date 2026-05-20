@@ -5,7 +5,7 @@
     "en"
   ],
   "locale": "en",
-  "device": "iphone",
+  "device": "android",
   "orientation": "portrait",
   "appIcon": "",
   "slidesByDevice": {
@@ -19,7 +19,9 @@
         "headline": {
           "en": "Sell one\nidea per slide."
         },
-        "screenshot": ""
+        "screenshot": "",
+        "pattern": "glow",
+        "patternIntensity": 70
       },
       {
         "id": "s_mpdrzthl_1",
