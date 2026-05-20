@@ -1,5 +1,7 @@
 import { Link } from "wouter";
 import {
+  Check,
+  Crown,
   Download,
   Smartphone,
   Tablet,
@@ -11,11 +13,18 @@ import {
   CheckCircle,
   Globe,
   RotateCcw,
+  X,
 } from "lucide-react";
+import { UpgradeModal } from "@/components/upgrade-modal";
+import * as React from "react";
 
 export default function HomePage() {
+  const [upgradeOpen, setUpgradeOpen] = React.useState(false);
+
   return (
     <div className="min-h-screen bg-[#0a0a0f] text-white">
+      <UpgradeModal open={upgradeOpen} onClose={() => setUpgradeOpen(false)} />
+
       {/* Navbar */}
       <nav className="fixed top-0 z-50 w-full border-b border-white/10 bg-[#0a0a0f]/80 backdrop-blur-md">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-4">
@@ -27,8 +36,8 @@ export default function HomePage() {
           </div>
           <div className="hidden items-center gap-8 text-sm text-white/60 md:flex">
             <a href="#features" className="transition-colors hover:text-white">Features</a>
+            <a href="#pricing" className="transition-colors hover:text-white">Pricing</a>
             <a href="#how-it-works" className="transition-colors hover:text-white">How it works</a>
-            <a href="#devices" className="transition-colors hover:text-white">Devices</a>
           </div>
           <Link
             href="/editor"
@@ -261,6 +270,108 @@ export default function HomePage() {
                 <p className="mt-2 text-sm leading-relaxed text-white/50">{f.desc}</p>
               </div>
             ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Pricing */}
+      <section className="py-20 border-t border-white/[0.08]" id="pricing">
+        <div className="mx-auto max-w-7xl px-6">
+          <div className="flex flex-col items-center text-center">
+            <div className="mb-3 text-xs font-semibold uppercase tracking-widest text-violet-400">Pricing</div>
+            <h2 className="text-3xl font-extrabold tracking-tight md:text-4xl">Simple, transparent pricing.</h2>
+            <p className="mt-3 max-w-xl text-white/50">
+              Start free forever. Upgrade when you need more power.
+            </p>
+          </div>
+
+          <div className="mx-auto mt-12 grid max-w-3xl grid-cols-1 gap-6 md:grid-cols-2">
+            {/* Free */}
+            <div className="flex flex-col rounded-2xl border border-white/[0.12] bg-white/[0.04] p-8">
+              <div className="mb-1 text-xs font-bold uppercase tracking-widest text-white/40">Free</div>
+              <div className="mt-1 flex items-end gap-1">
+                <span className="text-5xl font-extrabold">$0</span>
+                <span className="mb-1.5 text-white/40">/ forever</span>
+              </div>
+              <p className="mt-3 text-sm text-white/50">Everything you need to get started. No credit card required.</p>
+              <Link
+                href="/editor"
+                className="mt-6 flex items-center justify-center gap-2 rounded-xl border border-white/20 px-5 py-3 text-sm font-bold text-white transition-all hover:border-white/40 hover:bg-white/5"
+              >
+                Start for free
+              </Link>
+              <ul className="mt-8 space-y-3">
+                {[
+                  "2 themes — Clean Light & Dark Bold",
+                  "iPhone + Android Phone",
+                  "All 7 slide layouts",
+                  "Unlimited slides per device",
+                  "Drag-and-drop screenshots",
+                  "Export PNG zip (all sizes)",
+                  "Undo / redo (50 steps)",
+                  "Auto-save to disk",
+                ].map((f) => (
+                  <li key={f} className="flex items-start gap-3 text-sm text-white/60">
+                    <Check className="mt-0.5 h-4 w-4 shrink-0 text-white/30" />
+                    {f}
+                  </li>
+                ))}
+                {[
+                  "Premium themes",
+                  "iPad & Android tablets",
+                  "AI headline suggestions",
+                ].map((f) => (
+                  <li key={f} className="flex items-start gap-3 text-sm text-white/30 line-through">
+                    <X className="mt-0.5 h-4 w-4 shrink-0 text-white/20" />
+                    {f}
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            {/* Pro */}
+            <div className="relative flex flex-col overflow-hidden rounded-2xl border-2 border-violet-500/60 bg-gradient-to-b from-violet-950/60 to-indigo-950/40 p-8">
+              <div className="pointer-events-none absolute -right-10 -top-10 h-40 w-40 rounded-full bg-violet-500/20 blur-2xl" />
+              <div className="relative">
+                <div className="flex items-center justify-between">
+                  <div className="text-xs font-bold uppercase tracking-widest text-violet-400">Pro</div>
+                  <span className="flex items-center gap-1 rounded-full bg-violet-500/20 px-2.5 py-0.5 text-[10px] font-bold text-violet-300">
+                    <Crown className="h-2.5 w-2.5" />
+                    Most popular
+                  </span>
+                </div>
+                <div className="mt-1 flex items-end gap-1">
+                  <span className="text-5xl font-extrabold text-white">$12</span>
+                  <span className="mb-1.5 text-violet-300/60">/ month</span>
+                </div>
+                <p className="mt-1 text-xs text-violet-300/50">or $99/year — save 31%</p>
+                <p className="mt-3 text-sm text-violet-200/70">Everything in Free, plus all premium features.</p>
+                <button
+                  onClick={() => setUpgradeOpen(true)}
+                  className="mt-6 flex w-full items-center justify-center gap-2 rounded-xl bg-violet-600 px-5 py-3 text-sm font-bold text-white shadow-lg shadow-violet-900/40 transition-all hover:bg-violet-500 active:scale-95"
+                >
+                  <Crown className="h-4 w-4" />
+                  Get Pro
+                </button>
+                <ul className="mt-8 space-y-3">
+                  {[
+                    "Everything in Free",
+                    "10 themes (8 premium)",
+                    "All 6 device types incl. iPad & tablets",
+                    "Feature Graphic (1024×500 banner)",
+                    "✨ AI headline suggestions",
+                    "Multi-locale auto-translate",
+                    "Cloud project sync",
+                    "Priority support",
+                  ].map((f) => (
+                    <li key={f} className="flex items-start gap-3 text-sm text-white/80">
+                      <Check className="mt-0.5 h-4 w-4 shrink-0 text-violet-400" />
+                      {f}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </div>
           </div>
         </div>
       </section>

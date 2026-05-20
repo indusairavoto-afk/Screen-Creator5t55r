@@ -1,8 +1,8 @@
 "use client";
 import * as React from "react";
 import {
-  AlertTriangle, Check, Cloud, Crosshair, Download,
-  Image as ImageIcon, Languages, Loader2, Palette, RotateCcw, ScanSearch, Smile, Type, Trash2, ZoomIn,
+  AlertTriangle, Check, Cloud, Crosshair, Crown, Download,
+  Image as ImageIcon, Languages, Loader2, Lock, Palette, RotateCcw, ScanSearch, Smile, Sparkles, Type, Trash2, ZoomIn,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -15,6 +15,7 @@ import { Textarea } from "@/components/ui/textarea";
 import {
   COMBINATIONS, DEVICE_LABEL, FONT_OPTIONS, LAYOUT_LABEL, PATTERN_LABEL, THEMES, TRANSLATE_LANGUAGES, supportsLandscape,
 } from "@/lib/constants";
+import { usePlan, isThemeFree, isDeviceFree } from "@/lib/plan";
 import { detectPlatform } from "@/lib/defaults";
 import { pickText, writeLocalized } from "@/lib/locale";
 import type { Callout, Device, Orientation, PatternId, Slide, SlideLayout, Sticker, TextSticker, TextStickerShape, Theme, ThemeId } from "@/lib/types";
@@ -68,6 +69,7 @@ type Props = {
 // ─── main component ───────────────────────────────────────────────────────────
 
 export function Toolbar(props: Props) {
+  const { isPro, showUpgrade } = usePlan();
   const platform = detectPlatform(props.device);
   const hasLandscape = supportsLandscape(props.device);
   const [openPanel, setOpenPanel] = React.useState<Panel>(null);
@@ -173,7 +175,18 @@ export function Toolbar(props: Props) {
               </TabsList>
             </Tabs>
 
-            <Select value={props.device} onValueChange={(v) => props.setDevice(v as Device)} disabled={props.busy}>
+            <Select
+              value={props.device}
+              onValueChange={(v) => {
+                const dev = v as Device;
+                if (!isPro && !isDeviceFree(dev)) {
+                  showUpgrade("Advanced devices");
+                  return;
+                }
+                props.setDevice(dev);
+              }}
+              disabled={props.busy}
+            >
               <SelectTrigger className="h-7 w-36 border-none bg-transparent text-[11px] shadow-none focus:ring-0">
                 <SelectValue>{deviceLabel}</SelectValue>
               </SelectTrigger>
@@ -181,14 +194,16 @@ export function Toolbar(props: Props) {
                 {platform === "ios" ? (
                   <>
                     <SelectItem value="iphone">{DEVICE_LABEL.iphone}</SelectItem>
-                    <SelectItem value="ipad">{DEVICE_LABEL.ipad}</SelectItem>
+                    <SelectItem value="ipad">
+                      {DEVICE_LABEL.ipad}{!isPro && " 🔒"}
+                    </SelectItem>
                   </>
                 ) : (
                   <>
                     <SelectItem value="android">{DEVICE_LABEL.android}</SelectItem>
-                    <SelectItem value="android-7">{DEVICE_LABEL["android-7"]}</SelectItem>
-                    <SelectItem value="android-10">{DEVICE_LABEL["android-10"]}</SelectItem>
-                    <SelectItem value="feature-graphic">{DEVICE_LABEL["feature-graphic"]}</SelectItem>
+                    <SelectItem value="android-7">{DEVICE_LABEL["android-7"]}{!isPro && " 🔒"}</SelectItem>
+                    <SelectItem value="android-10">{DEVICE_LABEL["android-10"]}{!isPro && " 🔒"}</SelectItem>
+                    <SelectItem value="feature-graphic">{DEVICE_LABEL["feature-graphic"]}{!isPro && " 🔒"}</SelectItem>
                   </>
                 )}
               </SelectContent>
@@ -388,6 +403,7 @@ function Panel({
   onFontChange: (v: string) => void;
   appName?: string;
 }) {
+  const { isPro, showUpgrade } = usePlan();
   const [suggesting, setSuggesting] = React.useState(false);
   const [suggestions, setSuggestions] = React.useState<string[]>([]);
   const activePattern = slide.pattern ?? "none";
@@ -447,19 +463,43 @@ function Panel({
             <div className="grid grid-cols-5 gap-1.5 pt-1">
               {(Object.values(THEMES) as Theme[]).map((t) => {
                 const active = themeId === t.id;
+                const locked = !isPro && !isThemeFree(t.id);
                 return (
-                  <button key={t.id} type="button" onClick={() => setThemeId(t.id)} title={t.name}
-                    className="flex flex-col overflow-hidden rounded-lg transition-all"
-                    style={{ boxShadow: active ? `0 0 0 2px ${t.accent}, 0 0 0 4px ${t.accent}28` : "0 0 0 1px hsl(var(--border))" }}>
-                    <span className="block h-7 w-full" style={{ background: `linear-gradient(135deg, ${t.bg} 50%, ${t.accent} 50%)` }} />
+                  <button
+                    key={t.id}
+                    type="button"
+                    onClick={() => {
+                      if (locked) { showUpgrade("Premium themes"); return; }
+                      setThemeId(t.id);
+                    }}
+                    title={locked ? `${t.name} — Pro` : t.name}
+                    className="relative flex flex-col overflow-hidden rounded-lg transition-all"
+                    style={{ boxShadow: active ? `0 0 0 2px ${t.accent}, 0 0 0 4px ${t.accent}28` : "0 0 0 1px hsl(var(--border))" }}
+                  >
+                    <span className="block h-7 w-full" style={{ background: `linear-gradient(135deg, ${t.bg} 50%, ${t.accent} 50%)`, opacity: locked ? 0.45 : 1 }} />
                     <span className="block truncate px-0.5 pb-1 pt-0.5 text-center text-[8px] font-semibold leading-none"
                       style={{ backgroundColor: active ? t.accent + "18" : "hsl(var(--card))", color: active ? t.accent : "hsl(var(--muted-foreground))" }}>
                       {t.name}
                     </span>
+                    {locked && (
+                      <span className="absolute right-0.5 top-0.5 flex h-3.5 w-3.5 items-center justify-center rounded-full bg-black/60">
+                        <Lock className="h-2 w-2 text-white/90" />
+                      </span>
+                    )}
                   </button>
                 );
               })}
             </div>
+            {!isPro && (
+              <button
+                type="button"
+                onClick={() => showUpgrade("Premium themes")}
+                className="mt-2 flex w-full items-center justify-center gap-1 rounded-lg border border-violet-500/30 bg-violet-500/10 py-1.5 text-[10px] font-semibold text-violet-400 transition-all hover:bg-violet-500/20"
+              >
+                <Crown className="h-2.5 w-2.5" />
+                Unlock 8 premium themes with Pro
+              </button>
+            )}
           </div>
 
           {/* Pattern */}
@@ -703,52 +743,66 @@ function Panel({
 
           {/* AI headline suggestions */}
           <div className="space-y-1.5">
-            <button
-              type="button"
-              disabled={suggesting}
-              onClick={async () => {
-                setSuggesting(true);
-                setSuggestions([]);
-                try {
-                  const resp = await fetch("/api/suggest", {
-                    method: "POST",
-                    headers: { "content-type": "application/json" },
-                    body: JSON.stringify({
-                      appName: appName || "My App",
-                      layout: slide.layout,
-                      label: localeLabel,
-                    }),
-                  });
-                  const json = (await resp.json()) as { ok: boolean; suggestions?: string[] };
-                  if (json.ok && json.suggestions) setSuggestions(json.suggestions);
-                } catch {
-                  /* ignore */
-                } finally {
-                  setSuggesting(false);
-                }
-              }}
-              className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-border/60 bg-muted/30 py-1.5 text-[11px] font-semibold transition-all hover:bg-muted/60 disabled:opacity-50"
-              style={{ color: theme.accent }}
-            >
-              {suggesting ? (
-                <><span className="h-3 w-3 animate-spin rounded-full border-2 border-current border-t-transparent" /> Generating…</>
-              ) : (
-                <>✨ Suggest headlines</>
-              )}
-            </button>
-            {suggestions.length > 0 && (
-              <div className="space-y-1">
-                {suggestions.map((s, i) => (
-                  <button
-                    key={i}
-                    type="button"
-                    onClick={() => { setLocaleField("headline", s); setSuggestions([]); }}
-                    className="w-full rounded-lg border border-border/60 bg-card px-3 py-2 text-left text-[11px] leading-snug transition-all hover:border-primary/50 hover:bg-muted/50"
-                  >
-                    {s.replace(/\\n/g, " · ")}
-                  </button>
-                ))}
-              </div>
+            {isPro ? (
+              <>
+                <button
+                  type="button"
+                  disabled={suggesting}
+                  onClick={async () => {
+                    setSuggesting(true);
+                    setSuggestions([]);
+                    try {
+                      const resp = await fetch("/api/suggest", {
+                        method: "POST",
+                        headers: { "content-type": "application/json" },
+                        body: JSON.stringify({
+                          appName: appName || "My App",
+                          layout: slide.layout,
+                          label: localeLabel,
+                        }),
+                      });
+                      const json = (await resp.json()) as { ok: boolean; suggestions?: string[] };
+                      if (json.ok && json.suggestions) setSuggestions(json.suggestions);
+                    } catch {
+                      /* ignore */
+                    } finally {
+                      setSuggesting(false);
+                    }
+                  }}
+                  className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-border/60 bg-muted/30 py-1.5 text-[11px] font-semibold transition-all hover:bg-muted/60 disabled:opacity-50"
+                  style={{ color: theme.accent }}
+                >
+                  {suggesting ? (
+                    <><span className="h-3 w-3 animate-spin rounded-full border-2 border-current border-t-transparent" /> Generating…</>
+                  ) : (
+                    <><Sparkles className="h-3 w-3" /> Suggest headlines</>
+                  )}
+                </button>
+                {suggestions.length > 0 && (
+                  <div className="space-y-1">
+                    {suggestions.map((s, i) => (
+                      <button
+                        key={i}
+                        type="button"
+                        onClick={() => { setLocaleField("headline", s); setSuggestions([]); }}
+                        className="w-full rounded-lg border border-border/60 bg-card px-3 py-2 text-left text-[11px] leading-snug transition-all hover:border-primary/50 hover:bg-muted/50"
+                      >
+                        {s.replace(/\\n/g, " · ")}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </>
+            ) : (
+              <button
+                type="button"
+                onClick={() => showUpgrade("AI headline suggestions")}
+                className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-violet-500/30 bg-violet-500/10 py-1.5 text-[11px] font-semibold text-violet-400 transition-all hover:bg-violet-500/20"
+              >
+                <Lock className="h-3 w-3" />
+                AI headlines — Pro feature
+                <Crown className="h-3 w-3" />
+              </button>
             )}
           </div>
         </div>
