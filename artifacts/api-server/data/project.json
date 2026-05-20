@@ -80,7 +80,25 @@
         "headline": {
           "en": "Sell one\nidea per slide."
         },
-        "screenshot": ""
+        "screenshot": "",
+        "transforms": {
+          "device": {
+            "x": 82.24335865158923,
+            "y": 548.0369123477433,
+            "width": 338,
+            "height": 733,
+            "rotation": 0,
+            "zIndex": 3
+          },
+          "caption": {
+            "x": 41.64475524475523,
+            "y": 0,
+            "width": 907.1999999999999,
+            "height": 537.6,
+            "rotation": 0,
+            "zIndex": 4
+          }
+        }
       },
       {
         "id": "s_mpdrzthl_6",
@@ -103,7 +121,17 @@
           "en": "Show two\nscreens at once."
         },
         "screenshot": "",
-        "screenshotSecondary": ""
+        "screenshotSecondary": "",
+        "transforms": {
+          "device": {
+            "x": 548.1946853146854,
+            "y": 601.6358041958047,
+            "width": 574.2276923076922,
+            "height": 1244.1599999999999,
+            "rotation": 0,
+            "zIndex": 3
+          }
+        }
       },
       {
         "id": "s_mpdrzthl_8",
