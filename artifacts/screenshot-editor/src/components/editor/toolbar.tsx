@@ -245,6 +245,9 @@ export function Toolbar(props: Props) {
               <Download className="h-3 w-3" />
               {props.exporting ? "Exporting…" : "Export"}
             </Button>
+
+            <Pip />
+            <PlanStatus />
           </div>
         </div>
       </div>
@@ -1141,6 +1144,111 @@ function PanelButton({ icon, label, active, disabled, onClick, accent }: {
 
 function Pip() {
   return <span aria-hidden className="mx-0.5 h-4 w-px shrink-0 rounded-full bg-border/70" />;
+}
+
+function PlanStatus() {
+  const { isPro, showUpgrade } = usePlan();
+  const [open, setOpen] = React.useState(false);
+  const ref = React.useRef<HTMLDivElement>(null);
+
+  React.useEffect(() => {
+    if (!open) return;
+    function onDown(e: MouseEvent) {
+      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
+    }
+    document.addEventListener("mousedown", onDown);
+    return () => document.removeEventListener("mousedown", onDown);
+  }, [open]);
+
+  function downgrade() {
+    try { localStorage.setItem("screencraft:plan:v1", "free"); } catch {}
+    window.location.reload();
+  }
+
+  if (!isPro) {
+    return (
+      <button
+        type="button"
+        onClick={() => showUpgrade()}
+        className="flex h-7 items-center gap-1.5 rounded-xl px-2.5 text-[11px] font-bold transition-all"
+        style={{
+          background: "linear-gradient(135deg, #7c3aed, #4f46e5)",
+          color: "#fff",
+        }}
+        title="Upgrade to Pro"
+      >
+        <Crown className="h-3 w-3" />
+        <span className="hidden sm:inline">Go Pro</span>
+      </button>
+    );
+  }
+
+  return (
+    <div ref={ref} className="relative">
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        className="flex h-7 items-center gap-1.5 rounded-xl px-2.5 text-[11px] font-bold transition-all"
+        style={{
+          background: open
+            ? "linear-gradient(135deg, #6d28d9, #4338ca)"
+            : "linear-gradient(135deg, #7c3aed, #4f46e5)",
+          color: "#fff",
+        }}
+        title="Pro plan"
+      >
+        <Crown className="h-3 w-3 text-yellow-300" />
+        <span className="hidden sm:inline">Pro</span>
+      </button>
+
+      {open && (
+        <div className="absolute bottom-[calc(100%+10px)] right-0 w-64 rounded-2xl border border-border/50 bg-card/95 shadow-2xl shadow-black/25 backdrop-blur-xl">
+          <div className="p-4 space-y-3">
+            {/* Header */}
+            <div className="flex items-center gap-2.5">
+              <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br from-violet-500 to-indigo-600">
+                <Crown className="h-4 w-4 text-yellow-300" />
+              </div>
+              <div>
+                <p className="text-[12px] font-bold">ScreenCraft Pro</p>
+                <p className="text-[10px] text-muted-foreground">All features unlocked</p>
+              </div>
+            </div>
+
+            {/* Features reminder */}
+            <div className="space-y-1.5 rounded-xl border border-border/60 bg-muted/20 p-3">
+              {["10 themes", "All 6 devices", "AI headline suggestions"].map((f) => (
+                <div key={f} className="flex items-center gap-2 text-[11px] text-muted-foreground">
+                  <Check className="h-3 w-3 text-violet-500 shrink-0" />
+                  {f}
+                </div>
+              ))}
+            </div>
+
+            {/* Actions */}
+            <div className="space-y-1.5">
+              <a
+                href="https://billing.stripe.com/p/login/screencraft"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-border/60 py-2 text-[11px] font-semibold transition-all hover:bg-muted/40"
+                onClick={() => setOpen(false)}
+              >
+                Manage subscription ↗
+              </a>
+              <button
+                type="button"
+                onClick={downgrade}
+                className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-border/60 py-2 text-[11px] font-semibold text-muted-foreground transition-all hover:border-destructive/40 hover:text-destructive"
+              >
+                Downgrade to Free
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
 }
 
 function SaveStatus({ savedAt, saveError }: { savedAt: number | null; saveError: string | null }) {
